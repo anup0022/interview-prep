@@ -16,7 +16,7 @@ export default function App() {
     <AuthProvider>
       <ProgressProvider>
         <BookmarkProvider>
-          <BrowserRouter>
+          <BrowserRouter basename="/interview-prep">
             <Routes>
               <Route path="/login" element={<Layout />}>
                 <Route index element={<Login />} />
