@@ -2506,50 +2506,141 @@ class EnsureAdmin {
       id: 'php-q1',
       question: 'What is the difference between include and require in PHP?',
       answer:
-        'Both include and require insert the contents of another PHP file. The key difference is error behavior: **require** produces a fatal error (E_COMPILE_ERROR) and halts the script if the file is not found, while **include** only produces a warning (E_WARNING) and the script continues executing. Use require for essential files (like database config or autoloader) and include for optional files (like template partials). The _once variants (require_once, include_once) check if the file has already been loaded and skip it if so, preventing duplicate function/class definitions.',
+        'Both include and require insert the contents of another PHP file. The difference is that **require** stops the script with a fatal error if the file is not found, while **include** only shows a warning and continues. Use require for files your app cannot work without, and include for optional files.',
       difficulty: 'easy',
     },
     {
       id: 'php-q2',
       question: 'Explain the difference between == and === in PHP.',
       answer:
-        'The == operator performs **loose comparison** with type juggling - PHP converts values to a common type before comparing. For example, `"1" == 1` is true, `0 == "foo"` is true (in PHP 7), and `"" == null` is true. The === operator performs **strict comparison** - it checks both value AND type without any conversion. `"1" === 1` is false because string !== int. Best practice is to always use === to avoid unexpected type coercion bugs. PHP 8 made some loose comparisons stricter (e.g., `0 == ""` is now false), but === remains the safest option.',
+        'The **==** operator compares values with type conversion, so `"1" == 1` is true. The **===** operator compares both value and type without conversion, so `"1" === 1` is false. Always use === to avoid unexpected type-related bugs.',
       difficulty: 'easy',
     },
     {
       id: 'php-q3',
-      question: 'What are the differences between sessions and cookies in PHP? When would you use each?',
+      question: 'What are the differences between sessions and cookies in PHP?',
       answer:
-        '**Cookies** are stored on the client (browser) and sent with every HTTP request. They have size limits (~4KB), can be tampered with by the user, and persist across browser restarts if given an expiry. **Sessions** store data on the server, with only a session ID cookie sent to the client. Sessions can hold more data, are more secure (data never leaves the server), and typically expire when the browser closes (unless configured otherwise). Use cookies for non-sensitive preferences (theme, language, remember-me tokens). Use sessions for sensitive data like authentication state, user IDs, CSRF tokens, and shopping carts. Always set cookie flags: Secure (HTTPS only), HttpOnly (no JavaScript access), and SameSite (CSRF protection).',
+        '**Cookies** are stored in the browser and sent with every request. They have a ~4KB size limit and can be tampered with. **Sessions** store data on the server with only a session ID cookie on the client. Sessions are more secure for sensitive data like login state. Use cookies for preferences like theme or language, and sessions for authentication and user-specific data.',
       difficulty: 'medium',
     },
     {
       id: 'php-q4',
-      question: 'How do you prevent SQL injection in PHP? Provide an example.',
+      question: 'How do you prevent SQL injection in PHP?',
       answer:
-        'SQL injection is prevented by **never** concatenating user input directly into SQL queries. The primary defense is **prepared statements with parameterized queries** using PDO or MySQLi.\n\n**Vulnerable code:**\n```php\n$sql = "SELECT * FROM users WHERE email = \'$email\'"; // NEVER do this\n```\n\n**Safe code with PDO:**\n```php\n$stmt = $pdo->prepare(\'SELECT * FROM users WHERE email = :email\');\n$stmt->execute([\'email\' => $email]);\n$user = $stmt->fetch();\n```\n\nThe database driver handles escaping and quoting automatically. Additional measures include: using the principle of least privilege for database accounts, validating input types before queries, and setting `PDO::ATTR_EMULATE_PREPARES` to false so the database engine handles parameterization natively.',
+        'Never put user input directly into SQL queries. Use **prepared statements** with PDO or MySQLi, where you write placeholders in the query and pass values separately. The database driver handles escaping automatically, making injection impossible. For example: `$stmt = $pdo->prepare("SELECT * FROM users WHERE email = :email"); $stmt->execute(["email" => $email]);`',
       difficulty: 'medium',
     },
     {
       id: 'php-q5',
-      question: 'Explain OOP concepts in PHP: interfaces vs abstract classes vs traits. When would you use each?',
+      question: 'Explain interfaces vs abstract classes vs traits in PHP.',
       answer:
-        '**Interfaces** define a contract of method signatures with no implementation. A class can implement multiple interfaces. Use when you need to guarantee that unrelated classes share common method signatures (e.g., Cacheable, Serializable).\n\n**Abstract classes** can contain both implemented methods and abstract (unimplemented) methods. A class can only extend one abstract class. Use when related classes share common behavior and state but some methods must be customized by subclasses (e.g., abstract Shape with concrete area() in Circle/Rectangle).\n\n**Traits** provide horizontal code reuse - copy-paste at the compiler level. A class can use multiple traits. Use for shared utility behavior across unrelated classes that don\'t fit an inheritance hierarchy (e.g., a Timestampable trait adding createdAt/updatedAt to any model).\n\nRule of thumb: Interface for "can do" contracts, abstract class for "is a" hierarchies with shared code, traits for reusable behavior that cuts across class hierarchies.',
+        '**Interfaces** define method signatures with no implementation — a class can implement multiple interfaces. **Abstract classes** can have both implemented and unimplemented methods, but a class can only extend one. **Traits** let you share reusable methods across unrelated classes. Use interfaces for contracts, abstract classes for shared base behavior, and traits for utility methods that cut across class hierarchies.',
       difficulty: 'hard',
     },
     {
       id: 'php-q6',
-      question: 'What are the major new features introduced in PHP 8.0 and 8.1?',
+      question: 'What are the major new features in PHP 8.0 and 8.1?',
       answer:
-        '**PHP 8.0:**\n- **Named arguments**: `htmlspecialchars(string: $s, encoding: \'UTF-8\')` - pass args by name in any order\n- **Match expression**: Strict comparison alternative to switch with no fallthrough and return values\n- **Constructor promotion**: `__construct(public string $name)` eliminates boilerplate\n- **Union types**: `int|float` in type declarations\n- **Nullsafe operator**: `$user?->address?->city` - short-circuits to null\n- **str_contains(), str_starts_with(), str_ends_with()**: Long-awaited string helpers\n- **JIT compiler**: Just-In-Time compilation for performance improvements\n\n**PHP 8.1:**\n- **Enums**: First-class enum types with optional string/int backing\n- **Readonly properties**: Immutable after initialization\n- **Fibers**: Lightweight concurrency primitives for async frameworks\n- **Intersection types**: `Countable&Iterator` - value must satisfy all types\n- **never return type**: Function never returns (throws or exits)\n\n**PHP 8.2:** Readonly classes, true/false/null as standalone types, DNF types.\n**PHP 8.3:** Typed class constants, json_validate(), #[Override] attribute.',
+        '**PHP 8.0** introduced named arguments, match expressions, constructor promotion, union types, the nullsafe operator (?->), and JIT compilation. **PHP 8.1** added enums, readonly properties, fibers for async, and intersection types. These features make PHP code more concise and type-safe.',
       difficulty: 'medium',
     },
     {
       id: 'php-q7',
-      question: 'What are the advantages and trade-offs of using Laravel compared to raw PHP for web development?',
+      question: 'What are the advantages and trade-offs of Laravel vs raw PHP?',
       answer:
-        '**Laravel advantages:**\n- **Rapid development**: Built-in authentication, routing, ORM (Eloquent), templating (Blade), queues, caching, and more out of the box\n- **Eloquent ORM**: Expressive database queries with relationships, eager loading, and migrations for version-controlled schemas\n- **Security**: Automatic CSRF protection, SQL injection prevention via prepared statements, XSS escaping in Blade, password hashing helpers\n- **Ecosystem**: Extensive package ecosystem (Socialite for OAuth, Sanctum for API auth, Horizon for queues), plus official deployment via Forge/Vapor\n- **Artisan CLI**: Code generation, migrations, seeding, and maintenance commands boost productivity\n- **Testing**: Built-in support for PHPUnit with HTTP testing, database testing, and mocking helpers\n\n**Trade-offs:**\n- **Performance overhead**: Framework bootstrapping adds latency compared to raw PHP (~10-30ms). Mitigated by route/config caching in production\n- **Learning curve**: Requires learning Laravel conventions, service container, facades, and the "Laravel way"\n- **Abstraction complexity**: Magic methods, facades, and service providers can make debugging harder and obscure what happens under the hood\n- **Overkill for simple tasks**: A one-page contact form or webhook endpoint doesn\'t need a full framework\n\nUse Laravel for medium-to-large applications where development speed and maintainability matter. Use raw PHP or micro-frameworks (Slim) for simple scripts, microservices, or performance-critical endpoints.',
+        'Laravel provides built-in routing, ORM (Eloquent), authentication, templating (Blade), queues, and security features out of the box, making development much faster. The trade-offs are performance overhead from framework bootstrapping, a learning curve for its conventions, and it can be overkill for very simple scripts. Use Laravel for medium-to-large apps and raw PHP or micro-frameworks for simple tasks.',
       difficulty: 'hard',
+    },
+    {
+      id: 'php-q8',
+      question: 'What is PHP and what is it used for?',
+      answer:
+        '**PHP** (PHP: Hypertext Preprocessor) is a server-side scripting language designed for web development. It runs on the server, generates HTML, and sends it to the browser. It powers a large portion of the web, including WordPress, Laravel, and many other frameworks and CMS platforms.',
+      difficulty: 'easy',
+    },
+    {
+      id: 'php-q9',
+      question: 'What are PHP data types?',
+      answer:
+        'PHP has several data types: **scalar types** (string, int, float, bool), **compound types** (array, object), and **special types** (null, resource). PHP is dynamically typed, so variables don\'t need a type declaration, but you can use type hints in function signatures for safety.',
+      difficulty: 'easy',
+    },
+    {
+      id: 'php-q10',
+      question: 'What is the difference between echo and print in PHP?',
+      answer:
+        'Both **echo** and **print** output text, but echo is slightly faster because it has no return value. Print always returns 1, so it can be used in expressions. Echo can also take multiple comma-separated arguments. In practice, most developers just use echo.',
+      difficulty: 'easy',
+    },
+    {
+      id: 'php-q11',
+      question: 'What are PHP arrays?',
+      answer:
+        'PHP arrays are ordered maps that can hold multiple values. There are three types: **indexed arrays** (numeric keys), **associative arrays** (string keys), and **multidimensional arrays** (arrays inside arrays). You create them with the `[]` syntax or the `array()` function.',
+      difficulty: 'easy',
+    },
+    {
+      id: 'php-q12',
+      question: 'What is a PHP function?',
+      answer:
+        'A function is a reusable block of code that performs a specific task. You define it with the `function` keyword, give it a name, and optionally accept parameters and return a value. PHP has thousands of built-in functions and also lets you create your own custom functions.',
+      difficulty: 'easy',
+    },
+    {
+      id: 'php-q13',
+      question: 'What are superglobals in PHP?',
+      answer:
+        '**Superglobals** are built-in arrays available in every scope without needing the `global` keyword. Common ones include `$_GET` (URL parameters), `$_POST` (form data), `$_SESSION` (session data), `$_COOKIE` (cookies), `$_SERVER` (server info), and `$_FILES` (uploaded files).',
+      difficulty: 'easy',
+    },
+    {
+      id: 'php-q14',
+      question: 'What is PDO in PHP?',
+      answer:
+        '**PDO** (PHP Data Objects) is a database access layer that provides a consistent interface for working with different databases like MySQL, PostgreSQL, and SQLite. It supports prepared statements for security and makes it easy to switch between databases without rewriting your queries.',
+      difficulty: 'easy',
+    },
+    {
+      id: 'php-q15',
+      question: 'What is Composer in PHP?',
+      answer:
+        '**Composer** is PHP\'s dependency manager. It lets you declare the libraries your project depends on in a `composer.json` file and installs them into a `vendor` directory. It also provides an autoloader so you can use classes without manual require statements. It is similar to npm for JavaScript.',
+      difficulty: 'easy',
+    },
+    {
+      id: 'php-q16',
+      question: 'What is the MVC pattern?',
+      answer:
+        '**MVC** stands for Model-View-Controller. The **Model** handles data and business logic, the **View** handles the display/UI, and the **Controller** handles user input and coordinates between the Model and View. Most PHP frameworks like Laravel, Symfony, and CodeIgniter follow this pattern to keep code organized and maintainable.',
+      difficulty: 'medium',
+    },
+    {
+      id: 'php-q17',
+      question: 'What are PHP namespaces?',
+      answer:
+        '**Namespaces** organize code and prevent naming conflicts between classes, functions, or constants. They work like folders for your code. You declare a namespace at the top of a file with `namespace App\\Models;` and use classes from other namespaces with the `use` keyword. Composer\'s autoloading relies heavily on namespaces.',
+      difficulty: 'medium',
+    },
+    {
+      id: 'php-q18',
+      question: 'What is middleware in Laravel?',
+      answer:
+        '**Middleware** is a layer that filters HTTP requests before they reach your route or controller. It is commonly used for authentication checks, logging, CORS headers, and rate limiting. You can apply middleware to specific routes or groups of routes. Laravel includes built-in middleware like `auth` and `throttle`, and you can create your own.',
+      difficulty: 'medium',
+    },
+    {
+      id: 'php-q19',
+      question: 'What are PHP magic methods?',
+      answer:
+        '**Magic methods** are special methods starting with double underscores that PHP calls automatically in certain situations. Common ones include `__construct()` (called when creating an object), `__destruct()` (called when an object is destroyed), `__get()` and `__set()` (called when accessing undefined properties), and `__toString()` (called when an object is used as a string).',
+      difficulty: 'medium',
+    },
+    {
+      id: 'php-q20',
+      question: 'What is Eloquent ORM?',
+      answer:
+        '**Eloquent** is Laravel\'s built-in ORM (Object-Relational Mapping) that lets you interact with your database using PHP classes instead of writing raw SQL. Each database table has a corresponding Model class. Eloquent supports relationships (hasMany, belongsTo), query scopes, eager loading, and migrations for managing database schema changes.',
+      difficulty: 'medium',
     },
   ],
 };

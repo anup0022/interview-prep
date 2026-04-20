@@ -1061,43 +1061,121 @@ In a distributed system, during a **network partition** you can only guarantee t
     {
       id: 'sd-q1',
       question: 'Design a URL shortener like bit.ly. What are the key components and how would you generate unique short URLs?',
-      answer: 'Key components: (1) API servers behind a load balancer for creating and resolving short URLs. (2) Key Generation Service (KGS) that pre-generates unique short codes using base-62 encoding (a-z, A-Z, 0-9) — 7 characters gives 62^7 ≈ 3.5 trillion unique URLs. (3) Database storing the mapping (short_code → long_url, created_at, expiry, user_id) with the short code as the primary key. (4) Cache layer (Redis) for hot URLs — most URL shorteners follow an 80/20 pattern where 20% of URLs get 80% of traffic. (5) Use 301 (permanent) redirect for SEO or 302 (temporary) redirect if you need analytics. (6) For generation: use an auto-incrementing counter encoded to base-62, or a distributed ID generator (Snowflake). Avoid MD5/SHA hash collisions by using a counter-based approach.',
+      answer: 'You need an API server to handle requests, a database to store the mapping from short code to long URL, and a cache for popular URLs. Generate unique short codes by converting an auto-incrementing ID to base-62 (letters and digits). When someone visits the short URL, look up the long URL and redirect them.',
       difficulty: 'medium'
     },
     {
       id: 'sd-q2',
       question: 'Explain different database sharding strategies and when you would use each one.',
-      answer: 'Three main strategies: (1) **Key-based (hash) sharding**: Apply a hash function to the partition key, then mod by number of shards (hash(key) % N). Pros: even distribution. Cons: adding/removing shards requires resharding most data. Best for: uniform access patterns. (2) **Range-based sharding**: Partition by key ranges (e.g., users A-M on shard 1, N-Z on shard 2). Pros: efficient range queries. Cons: can create hotspots if distribution is uneven. Best for: time-series data or naturally ordered keys. (3) **Directory-based sharding**: A lookup table maps each key to its shard. Pros: maximum flexibility, easy to rebalance. Cons: lookup table is a single point of failure and bottleneck. Best for: complex mapping requirements. **Consistent hashing** is often used to improve key-based sharding — when a node is added/removed, only K/N keys need to move (where K is total keys, N is nodes), versus rehashing everything.',
+      answer: 'Sharding splits your database across multiple servers. Hash-based sharding uses a hash function to decide which shard stores each row — it distributes data evenly. Range-based sharding splits by value ranges (e.g., users A-M on shard 1) — good for range queries but can create hotspots. Directory-based sharding uses a lookup table to map keys to shards — flexible but the lookup table can become a bottleneck.',
       difficulty: 'medium'
     },
     {
       id: 'sd-q3',
       question: 'What is the difference between horizontal and vertical scaling? When would you prefer one over the other?',
-      answer: 'Vertical scaling (scale up): Add more CPU, RAM, or storage to a single machine. Pros: simple, no code changes, no distributed system complexity. Cons: hardware limits (you can\'t buy an infinitely powerful server), single point of failure, expensive at high end, requires downtime for upgrades. Horizontal scaling (scale out): Add more machines to the pool. Pros: theoretically unlimited scaling, better fault tolerance, commodity hardware. Cons: application must be designed for distribution, introduces complexity (data partitioning, consistency, coordination). Prefer vertical when: the application is simple, traffic is moderate, team is small, or the workload cannot be easily parallelized. Prefer horizontal when: you need high availability, traffic is unpredictable, you\'re approaching single-machine limits, or different components need different scaling profiles.',
+      answer: 'Vertical scaling means upgrading to a bigger, more powerful machine. It is simple but has hardware limits. Horizontal scaling means adding more machines to share the work. It is harder to set up but can scale much further. Use vertical for simple apps with moderate traffic; use horizontal when you need high availability and more capacity.',
       difficulty: 'easy'
     },
     {
       id: 'sd-q4',
       question: 'Design a distributed rate limiter. How would you handle rate limiting across multiple servers?',
-      answer: 'Use a **token bucket** or **sliding window** algorithm backed by a centralized store like Redis. Architecture: (1) Each API request first checks the rate limiter before processing. (2) Use Redis with atomic operations: for token bucket, store {tokens, last_refill_time} per client key; use a Lua script for atomic check-and-decrement. For sliding window log, use a sorted set with timestamps and ZRANGEBYSCORE to count recent requests. (3) Identify clients by API key, user ID, or IP address. (4) Return HTTP 429 with Retry-After header when limit exceeded. Handling multiple servers: all servers share the same Redis cluster. Use Redis Cluster for high availability. For ultra-low latency, use a local in-memory counter with periodic sync to Redis (slightly less accurate but faster). Race conditions: Redis Lua scripts execute atomically, avoiding TOCTOU issues. For global rate limiting, use a single Redis key; for per-region limits, use regional Redis instances with a global aggregator.',
+      answer: 'A rate limiter controls how many requests a user can make in a time window. Use a central store like Redis to track request counts so all your servers share the same data. Common algorithms are token bucket (tokens refill over time) and sliding window (count requests in a rolling time frame). When the limit is exceeded, return HTTP 429. Use atomic Redis operations to avoid race conditions.',
       difficulty: 'hard'
     },
     {
       id: 'sd-q5',
       question: 'What is eventual consistency? Give an example and explain how conflicts are resolved.',
-      answer: 'Eventual consistency means that if no new updates are made, all replicas will eventually converge to the same value. It does NOT mean data is always stale — it means there is a window where reads may not reflect the latest write. Example: In DynamoDB, a write to one replica propagates asynchronously to others. A user updates their profile name; for a few hundred milliseconds, different replicas may return the old or new name. Conflict resolution strategies: (1) **Last-write-wins (LWW)**: Use timestamps to keep the latest write. Simple but can lose data if clocks are skewed. (2) **Vector clocks**: Track causal relationships between updates. Detect concurrent writes and either auto-merge or flag for application-level resolution. (3) **CRDTs (Conflict-free Replicated Data Types)**: Data structures that mathematically guarantee convergence (e.g., G-Counter, OR-Set). No conflicts by design. (4) **Application-level resolution**: Present conflicting versions to the user (like Amazon\'s shopping cart) or merge using domain-specific logic.',
+      answer: 'Eventual consistency means that after an update, all copies of the data will eventually have the same value, but there may be a short delay. For example, after updating your profile name, some servers might show the old name for a moment. Conflicts can be resolved by keeping the latest write (last-write-wins), using vector clocks to detect conflicts, or letting the application merge the differences.',
       difficulty: 'medium'
     },
     {
       id: 'sd-q6',
       question: 'Design a chat application like WhatsApp. How do you handle real-time messaging, message delivery guarantees, and offline users?',
-      answer: 'Core components: (1) **Connection service**: WebSocket servers that maintain persistent connections with clients. Use a connection registry (Redis) mapping user_id → server_id so messages route to the correct server. (2) **Message service**: Receives messages, persists to database, and routes to recipient\'s WebSocket server. Use a message queue (Kafka) between services for reliability. (3) **Message storage**: Use Cassandra or HBase — optimized for write-heavy workloads with partition key = chat_id, clustering key = timestamp. (4) **Delivery guarantees**: Each message gets a unique ID. Three states: sent (server received), delivered (recipient device received), read (recipient opened). Client sends ACK on receipt; server retries unACKed messages. (5) **Offline users**: Messages stored in a per-user "outbox" queue. When user reconnects, pull all pending messages in order. (6) **Group chat**: Fan-out on write for small groups (copy message to each member\'s queue). For large groups, use fan-out on read. (7) **Presence service**: Heartbeat-based — user is "online" if heartbeat received within last 30 seconds. Scale: for 1B users with 50B messages/day ≈ 580K QPS.',
+      answer: 'Use WebSockets for real-time connections between clients and servers. Store messages in a database and use a message queue for reliable delivery between services. Track message states: sent, delivered, and read. For offline users, store their messages in a queue and deliver them when they reconnect. For group chats, copy the message to each member\'s queue.',
       difficulty: 'hard'
     },
     {
       id: 'sd-q7',
       question: 'What is a CDN and how does it improve performance? Explain push vs pull CDN.',
-      answer: 'A CDN (Content Delivery Network) is a distributed network of edge servers that cache content close to users, reducing latency and load on the origin server. How it works: DNS resolves to the nearest edge PoP (Point of Presence) via GeoDNS or anycast. If the edge has cached content, it serves it directly (cache hit). On a cache miss, the edge fetches from the origin, caches it, then serves the user. **Push CDN**: The origin proactively uploads content to edge servers. Pros: content is available immediately, full control over what\'s cached. Cons: requires more storage on edges, must manage invalidation. Best for: content that changes infrequently (software downloads, large media files). **Pull CDN**: Edge servers fetch from origin on demand (first request triggers a cache fill). Pros: simpler setup, only caches what\'s actually requested, automatic. Cons: first request per edge has higher latency (cache miss). Best for: websites with many pages where only some are popular. Performance gains: reduces latency from 150ms+ (cross-continent) to 10-30ms (nearby edge), reduces origin bandwidth by 60-90%, absorbs traffic spikes and DDoS attacks.',
+      answer: 'A CDN is a network of servers around the world that cache your content close to users, making websites faster. A push CDN requires you to upload content to edge servers ahead of time. A pull CDN fetches content from your server on the first request and caches it automatically. Pull is simpler; push gives more control.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'sd-q8',
+      question: 'What is a load balancer?',
+      answer: 'A load balancer distributes incoming traffic across multiple servers so no single server gets overwhelmed. It improves reliability because if one server goes down, traffic is sent to the others. Common strategies include round-robin (take turns) and least connections (send to the least busy server).',
+      difficulty: 'easy'
+    },
+    {
+      id: 'sd-q9',
+      question: 'What is caching and why is it important?',
+      answer: 'Caching stores frequently used data in a fast location (like memory) so you do not have to fetch it from a slower source (like a database) every time. It speeds up responses and reduces load on your servers. Examples include Redis for server-side caching and browser caches for static files.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'sd-q10',
+      question: 'What is a database index?',
+      answer: 'A database index is like a book\'s index — it helps the database find rows quickly without scanning the entire table. It speeds up read queries but slows down writes slightly because the index must be updated too. You should add indexes on columns you frequently search or filter by.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'sd-q11',
+      question: 'What is REST API?',
+      answer: 'REST API is a way for applications to communicate over HTTP using standard methods like GET, POST, PUT, and DELETE. Each URL represents a resource (e.g., /users/123). It is stateless, meaning each request contains all the information needed to process it. REST is simple and widely used for web services.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'sd-q12',
+      question: 'What is a message queue?',
+      answer: 'A message queue is a system where one service sends messages and another service processes them later. It decouples services so they do not need to be available at the same time. Popular examples include RabbitMQ and Kafka. It is useful for handling spikes in traffic and ensuring no work is lost.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'sd-q13',
+      question: 'What is a microservices architecture?',
+      answer: 'Microservices architecture splits an application into small, independent services that each handle one specific task (e.g., user service, payment service). Each service can be developed, deployed, and scaled independently. Services communicate through APIs or message queues. It adds complexity but gives teams more flexibility and allows different parts to scale separately.',
+      difficulty: 'medium'
+    },
+    {
+      id: 'sd-q14',
+      question: 'What is database replication?',
+      answer: 'Database replication copies data from one database server (the primary) to one or more replicas. The primary handles writes, and replicas handle reads, which spreads the load. If the primary fails, a replica can take over, improving availability. The trade-off is that replicas may be slightly behind the primary (replication lag).',
+      difficulty: 'medium'
+    },
+    {
+      id: 'sd-q15',
+      question: 'What is an API gateway?',
+      answer: 'An API gateway is a single entry point for all client requests to your backend services. It handles routing, authentication, rate limiting, and logging in one place. Instead of clients calling each microservice directly, they call the gateway, which forwards the request to the right service. It simplifies the client and centralizes cross-cutting concerns.',
+      difficulty: 'medium'
+    },
+    {
+      id: 'sd-q16',
+      question: 'What is a reverse proxy?',
+      answer: 'A reverse proxy sits between clients and your servers. Clients send requests to the proxy, which forwards them to the appropriate backend server. It can handle load balancing, caching, SSL termination, and security. Nginx and HAProxy are common reverse proxies.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'sd-q17',
+      question: 'What is DNS and how does it work?',
+      answer: 'DNS (Domain Name System) translates human-readable domain names like google.com into IP addresses that computers use. When you type a URL, your browser asks a DNS resolver, which checks its cache or queries other DNS servers to find the IP address. It is like the phone book of the internet.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'sd-q18',
+      question: 'What are WebSockets?',
+      answer: 'WebSockets provide a persistent, two-way connection between a client and server. Unlike regular HTTP where the client must ask for data each time, WebSockets let the server push data to the client instantly. They are used for real-time features like chat, live notifications, and multiplayer games. The connection stays open until either side closes it.',
+      difficulty: 'medium'
+    },
+    {
+      id: 'sd-q19',
+      question: 'What is ACID in databases?',
+      answer: 'ACID stands for Atomicity (a transaction either fully completes or fully fails), Consistency (data always follows the defined rules), Isolation (transactions do not interfere with each other), and Durability (once a transaction is committed, it is saved permanently). ACID guarantees make databases reliable for important operations like financial transactions.',
+      difficulty: 'medium'
+    },
+    {
+      id: 'sd-q20',
+      question: 'What is the difference between SQL and NoSQL databases?',
+      answer: 'SQL databases (like PostgreSQL, MySQL) store data in structured tables with rows and columns, and use SQL for queries. NoSQL databases (like MongoDB, DynamoDB) store data in flexible formats like documents or key-value pairs. SQL is great for structured data and complex queries. NoSQL is better for unstructured data and horizontal scaling.',
       difficulty: 'easy'
     }
   ]

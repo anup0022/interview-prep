@@ -1742,130 +1742,131 @@ app.use('/api/auth/login', authLimiter);
       id: 'be-q1',
       question: 'Explain the Node.js event loop and its phases. What is the difference between the microtask queue and the macrotask queue?',
       difficulty: 'hard',
-      answer: `The Node.js event loop processes callbacks in six phases: timers (setTimeout/setInterval), pending callbacks (deferred I/O), idle/prepare (internal), poll (retrieve I/O events), check (setImmediate), and close callbacks (socket.on('close')).
+      answer: `The Node.js event loop handles async operations in phases: timers, I/O callbacks, poll, check (setImmediate), and close callbacks. Between phases, it runs all microtasks (process.nextTick and Promises) before moving on.
 
-Between every phase, the event loop drains all **microtasks**: first the process.nextTick queue, then the Promise queue. Macrotasks (setTimeout, setImmediate, I/O callbacks) are processed one per iteration within their respective phases.
-
-This means process.nextTick() and Promise.then() always run before the next phase begins. Recursive process.nextTick() calls can starve I/O because the event loop won't advance until the microtask queue is empty.
-
-Key ordering: synchronous code → nextTick → Promises → timers → check (setImmediate) → close callbacks.`,
+Microtasks (Promises, nextTick) always run before macrotasks (setTimeout, setImmediate, I/O). This means Promise.then() executes before the next setTimeout callback. Ordering: synchronous code → nextTick → Promises → timers → setImmediate.`,
     },
     {
       id: 'be-q2',
       question: 'How does Express error handling work? Why does the error-handling middleware need exactly 4 parameters?',
       difficulty: 'medium',
-      answer: `Express identifies error-handling middleware by its function signature — it must have exactly 4 parameters: (err, req, res, next). Express checks the function's \`.length\` property; if it's 4, the middleware is treated as an error handler and only runs when an error is passed via next(err) or thrown.
+      answer: `Express error-handling middleware must have exactly 4 parameters: (err, req, res, next). Express checks the function's .length property to identify it as an error handler.
 
-When an error occurs, Express skips all normal middleware and jumps to the next error-handling middleware. You should register your error handler as the last app.use() call.
-
-For async route handlers, errors must be explicitly caught and forwarded: either wrap handlers in a try/catch and call next(err), use an asyncHandler wrapper that catches rejected promises, or use the express-async-errors package which monkey-patches Express to handle async errors automatically.
-
-A well-structured error handler checks for custom error types (e.g., AppError with statusCode) and returns consistent JSON error responses, while logging the full stack trace for unknown errors without leaking internal details to the client.`,
+When you call next(err), Express skips normal middleware and jumps to the error handler. Register it as the last app.use() call. For async routes, wrap handlers in try/catch and call next(err) to forward errors properly.`,
     },
     {
       id: 'be-q3',
       question: 'Compare JWT-based authentication with session-based authentication. When would you choose one over the other?',
       difficulty: 'medium',
-      answer: `**Session-based**: The server stores session data (in memory, Redis, or a database) and sends a session ID cookie to the client. Each request includes the cookie; the server looks up the session. Advantages: easy to invalidate (delete the session), smaller cookie size, server controls state. Disadvantages: requires server-side storage, harder to scale across multiple servers without shared session store (Redis).
+      answer: `Session-based auth stores session data on the server and sends a session ID cookie to the client. It's easy to invalidate but harder to scale across multiple servers.
 
-**JWT-based**: The server issues a signed token containing user claims. The client sends it in the Authorization header. The server verifies the signature without any lookup. Advantages: stateless (no server storage), works naturally across microservices and domains, good for SPAs and mobile apps. Disadvantages: can't be easily revoked before expiry (must use a blocklist or short TTLs), token size is larger, sensitive data in payload is base64-encoded (not encrypted).
-
-**Choose sessions** when: you need instant revocation, have a monolithic server, or want simpler security.
-**Choose JWTs** when: you have microservices, need cross-domain auth, or are building APIs consumed by mobile/SPA clients. Pair short-lived access tokens (15 min) with refresh tokens for a good balance.`,
+JWT-based auth sends a signed token to the client. The server verifies it without a database lookup, making it stateless and good for microservices. However, JWTs can't be easily revoked before they expire. Use sessions for simple apps, JWTs for APIs and distributed systems.`,
     },
     {
       id: 'be-q4',
       question: 'What are Node.js streams and why are they useful? Explain the four types.',
       difficulty: 'medium',
-      answer: `Streams process data in chunks rather than loading everything into memory at once. They are essential for handling large files, network data, and real-time processing.
+      answer: `Streams process data in chunks instead of loading everything into memory at once. The four types are: Readable (data source, like reading a file), Writable (data destination, like writing to a file), Duplex (both readable and writable, like a TCP socket), and Transform (modifies data as it passes through, like compression).
 
-**Four types:**
-
-1. **Readable** — source of data (fs.createReadStream, http request). You consume data via 'data' events or pipe().
-2. **Writable** — destination for data (fs.createWriteStream, http response). You push data via write() and end().
-3. **Duplex** — both readable and writable (TCP socket, WebSocket). Data flows in both directions independently.
-4. **Transform** — a duplex stream that modifies data passing through (zlib.createGzip, crypto cipher). Data goes in one side, is transformed, and comes out the other.
-
-Streams handle **backpressure** automatically: if a writable stream can't keep up, the readable stream pauses. Use stream.pipeline() to connect streams with proper error handling and cleanup. For example, reading a 2GB file and sending it as an HTTP response uses only a small buffer rather than 2GB of RAM.`,
+Streams are great for handling large files because they use very little memory regardless of file size.`,
     },
     {
       id: 'be-q5',
       question: 'What is the difference between process.nextTick() and setImmediate()? When would you use each?',
       difficulty: 'easy',
-      answer: `**process.nextTick()** queues a callback to run immediately after the current operation completes, before the event loop continues to the next phase. It runs in the microtask queue and has higher priority than Promises.
-
-**setImmediate()** queues a callback to run in the check phase of the next event loop iteration, after I/O events have been processed.
-
-**Key difference**: nextTick fires before any I/O; setImmediate fires after I/O in the check phase.
-
-**Use process.nextTick()** when you need something to run immediately after the current synchronous code but before any I/O — for example, emitting events after a constructor returns so listeners have a chance to register.
-
-**Use setImmediate()** when you want to yield to the event loop and let I/O callbacks process first — for example, breaking up CPU-intensive work to avoid starving I/O. Prefer setImmediate for recursive callbacks because recursive nextTick can starve the event loop.`,
+      answer: `process.nextTick() runs a callback immediately after the current code finishes, before any I/O. setImmediate() runs after I/O events are processed. Use nextTick when you need something to happen right away, and setImmediate when you want to let I/O happen first.`,
     },
     {
       id: 'be-q6',
-      question: 'How do you prevent SQL injection in Node.js? Show examples of vulnerable and safe code.',
+      question: 'How do you prevent SQL injection in Node.js?',
       difficulty: 'easy',
-      answer: `SQL injection occurs when user input is concatenated directly into SQL strings, allowing attackers to manipulate queries.
-
-**Vulnerable (NEVER do this):**
-\`\`\`javascript
-const query = "SELECT * FROM users WHERE email = '" + email + "'";
-// If email = "'; DROP TABLE users; --" the table is deleted
-\`\`\`
-
-**Safe — parameterized queries:**
-\`\`\`javascript
-// pg library
-const { rows } = await pool.query(
-  'SELECT * FROM users WHERE email = $1',
-  [email]
-);
-
-// mysql2 library
-const [rows] = await pool.execute(
-  'SELECT * FROM users WHERE email = ?',
-  [email]
-);
-\`\`\`
-
-**Safe — ORMs (Prisma, Drizzle):**
-\`\`\`javascript
-const user = await prisma.user.findUnique({ where: { email } });
-\`\`\`
-
-ORMs and query builders parameterize queries automatically. When writing raw SQL (even with an ORM like \`prisma.$queryRaw\`), always use tagged template literals or parameter placeholders. Additionally, apply input validation (Zod/Joi) before queries reach the database layer.`,
+      answer: `SQL injection happens when user input is directly inserted into SQL queries. Prevent it by using parameterized queries (placeholders like $1 or ?) or ORMs like Prisma that handle escaping automatically. Never concatenate user input into SQL strings.`,
     },
     {
       id: 'be-q7',
-      question: 'What is the N+1 query problem? How do you identify and fix it in a Node.js application?',
+      question: 'What is the N+1 query problem? How do you fix it?',
       difficulty: 'hard',
-      answer: `The N+1 problem occurs when you fetch a list of N records, then execute a separate query for each record's related data — resulting in 1 (list) + N (relations) queries instead of 1 or 2.
+      answer: `The N+1 problem happens when you fetch a list of N items, then run a separate query for each item's related data — so 1 + N total queries. For example, fetching 100 users then querying each user's posts individually.
 
-**Example (N+1):**
-\`\`\`javascript
-const users = await prisma.user.findMany(); // 1 query
-for (const user of users) {
-  const posts = await prisma.post.findMany({ where: { authorId: user.id } }); // N queries
-}
-\`\`\`
-
-**Fix with eager loading (include/join):**
-\`\`\`javascript
-const users = await prisma.user.findMany({
-  include: { posts: true }, // 2 queries total (users + posts via IN clause)
-});
-\`\`\`
-
-**How to identify:**
-- Enable query logging (Prisma: \`log: ['query']\`, pg: log events) and look for repeated similar queries
-- Use tools like clinic.js or OpenTelemetry to trace database calls
-- Watch for endpoints whose response time grows linearly with data size
-
-**Other fixes:**
-- DataLoader pattern: batches individual lookups into a single query per tick (used in GraphQL)
-- Raw SQL with JOINs for complex cases
-- Denormalization or caching for read-heavy paths`,
+Fix it by using eager loading (like Prisma's include option) or JOINs to fetch related data in one or two queries instead of hundreds. Enable query logging to detect repeated similar queries.`,
+    },
+    {
+      id: 'be-q8',
+      question: 'What is Node.js and why is it popular?',
+      difficulty: 'easy',
+      answer: `Node.js is a JavaScript runtime built on Chrome's V8 engine that lets you run JavaScript on the server. It's popular because developers can use one language (JavaScript) for both frontend and backend, and its non-blocking I/O model handles many connections efficiently.`,
+    },
+    {
+      id: 'be-q9',
+      question: 'What is Express.js?',
+      difficulty: 'easy',
+      answer: `Express.js is a minimal web framework for Node.js. It makes it easy to create APIs and web servers by providing routing, middleware support, and request/response handling. It's the most popular Node.js framework.`,
+    },
+    {
+      id: 'be-q10',
+      question: 'What is middleware in Express?',
+      difficulty: 'easy',
+      answer: `Middleware is a function that runs between receiving a request and sending a response. It has access to the request object, response object, and a next() function to pass control to the next middleware. Common uses include logging, authentication, and parsing request bodies.`,
+    },
+    {
+      id: 'be-q11',
+      question: 'What is a REST API?',
+      difficulty: 'easy',
+      answer: `A REST API is a way to build web services using standard HTTP methods. Resources are identified by URLs, and you use GET to read, POST to create, PUT/PATCH to update, and DELETE to remove data. REST APIs are stateless, meaning each request contains all the information needed to process it.`,
+    },
+    {
+      id: 'be-q12',
+      question: 'What is the difference between GET and POST?',
+      difficulty: 'easy',
+      answer: `GET is used to retrieve data from a server. It sends data in the URL and can be bookmarked and cached. POST is used to send data to the server (like submitting a form). It sends data in the request body, is more secure for sensitive data, and is not cached.`,
+    },
+    {
+      id: 'be-q13',
+      question: 'What is CORS and why does it happen?',
+      difficulty: 'easy',
+      answer: `CORS (Cross-Origin Resource Sharing) is a browser security feature that blocks requests from one domain to another. It happens when your frontend (e.g., localhost:3000) tries to call an API on a different domain (e.g., localhost:5000). Fix it by adding CORS headers on your backend or using the cors middleware in Express.`,
+    },
+    {
+      id: 'be-q14',
+      question: 'What is authentication vs authorization?',
+      difficulty: 'easy',
+      answer: `Authentication is verifying who a user is (e.g., logging in with email and password). Authorization is checking what that user is allowed to do (e.g., can this user delete posts?). Authentication comes first, then authorization.`,
+    },
+    {
+      id: 'be-q15',
+      question: 'What are environment variables and why use them?',
+      difficulty: 'easy',
+      answer: `Environment variables are values stored outside your code, typically in a .env file. They hold sensitive information like API keys, database URLs, and secrets. Using them keeps secrets out of your source code and lets you change settings between environments (development, staging, production) without changing code.`,
+    },
+    {
+      id: 'be-q16',
+      question: 'What is an ORM?',
+      difficulty: 'medium',
+      answer: `An ORM (Object-Relational Mapping) is a tool that lets you interact with a database using your programming language instead of raw SQL. For example, Prisma and Sequelize are popular ORMs for Node.js. Instead of writing SQL queries, you call methods like User.findMany(). ORMs handle query building, data validation, and help prevent SQL injection.`,
+    },
+    {
+      id: 'be-q17',
+      question: 'What is rate limiting?',
+      difficulty: 'medium',
+      answer: `Rate limiting restricts how many requests a client can make to your API in a given time window (e.g., 100 requests per minute). It protects your server from being overwhelmed by too many requests, prevents abuse, and helps defend against DDoS attacks. In Express, you can use the express-rate-limit middleware to set this up easily.`,
+    },
+    {
+      id: 'be-q18',
+      question: 'What is WebSocket and when to use it?',
+      difficulty: 'medium',
+      answer: `WebSocket is a protocol that enables two-way, real-time communication between a client and server over a single persistent connection. Unlike HTTP where the client must always initiate requests, WebSocket lets the server push data to the client at any time. Use it for real-time features like chat apps, live notifications, multiplayer games, and live dashboards.`,
+    },
+    {
+      id: 'be-q19',
+      question: 'What is caching in backend?',
+      difficulty: 'medium',
+      answer: `Caching means storing frequently accessed data in a fast storage layer (like Redis or in-memory) so you don't have to fetch it from the database every time. This dramatically improves response times and reduces database load. Common strategies include caching API responses, database query results, and session data. You need to handle cache invalidation — making sure cached data is updated when the source data changes.`,
+    },
+    {
+      id: 'be-q20',
+      question: 'What is a microservice?',
+      difficulty: 'medium',
+      answer: `A microservice is a small, independent service that does one specific thing (e.g., user authentication, payment processing). Instead of one large application (monolith), you break it into smaller services that communicate over APIs. Each microservice can be developed, deployed, and scaled independently. The trade-off is added complexity in communication, deployment, and debugging.`,
     },
   ],
 };

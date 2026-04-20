@@ -1,31 +1,78 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { recentQuestions } from '../data/recentQuestions';
+import { COMPANY_CATEGORIES, CompanyCategory } from '../data/companyQuestions';
 
-const COMPANIES = ['All', 'Google', 'Amazon', 'Meta', 'Microsoft', 'Apple', 'Netflix', 'Uber', 'Stripe', 'Airbnb', 'Twitter/X'];
+const CATEGORY_LIST: CompanyCategory[] = ['All', 'FAANG', 'Major Tech', 'Fintech'];
 const TOPICS = ['All', 'TypeScript', 'DSA', 'System Design', 'Testing', 'Backend', 'Frontend', 'Cloud'];
 const DIFFICULTIES = ['all', 'easy', 'medium', 'hard'] as const;
 
 const COMPANY_COLORS: Record<string, string> = {
+  // FAANG
   Google: '#4285f4',
   Amazon: '#ff9900',
   Meta: '#1877f2',
   Microsoft: '#00a4ef',
   Apple: '#a2aaad',
   Netflix: '#e50914',
+  // Major Tech 1
   Uber: '#000000',
   Stripe: '#635bff',
   Airbnb: '#ff5a5f',
   'Twitter/X': '#1da1f2',
+  LinkedIn: '#0a66c2',
+  Salesforce: '#00a1e0',
+  Adobe: '#ff0000',
+  Oracle: '#f80000',
+  IBM: '#0530ad',
+  Intel: '#0071c5',
+  Cisco: '#049fd9',
+  VMware: '#607078',
+  // Major Tech 2
+  Shopify: '#96bf48',
+  Spotify: '#1db954',
+  Snap: '#fffc00',
+  Pinterest: '#e60023',
+  Dropbox: '#0061ff',
+  Slack: '#4a154b',
+  Reddit: '#ff4500',
+  Palantir: '#101113',
+  Databricks: '#ff3621',
+  Snowflake: '#29b5e8',
+  Coinbase: '#0052ff',
+  'Block/Square': '#3e4348',
+  // Fintech
+  'Goldman Sachs': '#7399c6',
+  'JPMorgan Chase': '#003a70',
+  'Morgan Stanley': '#002d62',
+  Bloomberg: '#472f92',
+  PayPal: '#003087',
+  Robinhood: '#00c805',
+  Visa: '#1a1f71',
+  Mastercard: '#eb001b',
+  'Capital One': '#004977',
+  Intuit: '#365ebf',
+  Plaid: '#111111',
+  Brex: '#f46036',
 };
 
 export default function RecentQuestions() {
+  const [selectedCategory, setSelectedCategory] = useState<CompanyCategory>('All');
   const [selectedCompany, setSelectedCompany] = useState('All');
   const [selectedTopic, setSelectedTopic] = useState('All');
   const [selectedDifficulty, setSelectedDifficulty] = useState<typeof DIFFICULTIES[number]>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Derive companies for the selected category
+  const companiesInCategory = useMemo(() => {
+    if (selectedCategory === 'All') {
+      return [...new Set(recentQuestions.map(q => q.company))].sort();
+    }
+    return COMPANY_CATEGORIES[selectedCategory];
+  }, [selectedCategory]);
+
   const filtered = recentQuestions.filter(q => {
+    if (selectedCategory !== 'All' && !COMPANY_CATEGORIES[selectedCategory].includes(q.company)) return false;
     if (selectedCompany !== 'All' && q.company !== selectedCompany) return false;
     if (selectedTopic !== 'All' && q.topic !== selectedTopic) return false;
     if (selectedDifficulty !== 'all' && q.difficulty !== selectedDifficulty) return false;
@@ -86,18 +133,43 @@ export default function RecentQuestions() {
 
       {/* Filters */}
       <div className="rq-filters animate-in animate-in-delay-1">
+        {/* Category filter */}
+        <div className="rq-filter-group">
+          <label className="rq-filter-label">Category</label>
+          <div className="rq-filter-pills">
+            {CATEGORY_LIST.map(cat => (
+              <button
+                key={cat}
+                className={`rq-pill rq-pill--cat ${selectedCategory === cat ? 'rq-pill--active' : ''}`}
+                onClick={() => { setSelectedCategory(cat); setSelectedCompany('All'); }}
+              >
+                {cat}
+                {cat !== 'All' && (
+                  <span className="rq-pill__count">{COMPANY_CATEGORIES[cat].length}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Company filter */}
         <div className="rq-filter-group">
           <label className="rq-filter-label">Company</label>
-          <div className="rq-filter-pills">
-            {COMPANIES.map(c => (
+          <div className="rq-filter-pills rq-filter-pills--scrollable">
+            <button
+              className={`rq-pill ${selectedCompany === 'All' ? 'rq-pill--active' : ''}`}
+              onClick={() => setSelectedCompany('All')}
+            >
+              All
+            </button>
+            {companiesInCategory.map(c => (
               <button
                 key={c}
                 className={`rq-pill ${selectedCompany === c ? 'rq-pill--active' : ''}`}
                 onClick={() => setSelectedCompany(c)}
-                style={selectedCompany === c && c !== 'All' ? { background: COMPANY_COLORS[c] || 'var(--amber)', color: '#fff' } : {}}
+                style={selectedCompany === c ? { background: COMPANY_COLORS[c] || 'var(--amber)', color: '#fff' } : {}}
               >
-                {c !== 'All' && <span className="rq-pill__logo">{recentQuestions.find(q => q.company === c)?.companyLogo}</span>}
+                <span className="rq-pill__logo" style={selectedCompany !== c ? { color: COMPANY_COLORS[c] || 'inherit' } : {}}>{recentQuestions.find(q => q.company === c)?.companyLogo}</span>
                 {c}
               </button>
             ))}
@@ -313,6 +385,20 @@ export default function RecentQuestions() {
           flex-wrap: wrap;
           gap: 6px;
         }
+        .rq-filter-pills--scrollable {
+          max-height: 120px;
+          overflow-y: auto;
+          align-content: flex-start;
+          scrollbar-width: thin;
+          scrollbar-color: rgba(0,0,0,0.15) transparent;
+        }
+        .rq-filter-pills--scrollable::-webkit-scrollbar {
+          width: 4px;
+        }
+        .rq-filter-pills--scrollable::-webkit-scrollbar-thumb {
+          background: rgba(0,0,0,0.15);
+          border-radius: 4px;
+        }
         .rq-pill {
           display: flex;
           align-items: center;
@@ -346,6 +432,20 @@ export default function RecentQuestions() {
         .rq-pill__logo {
           font-weight: 700;
           font-size: 0.75rem;
+        }
+        .rq-pill__count {
+          font-family: var(--font-mono);
+          font-size: 0.65rem;
+          background: rgba(0,0,0,0.06);
+          padding: 1px 6px;
+          border-radius: 10px;
+          margin-left: 2px;
+        }
+        .rq-pill--active .rq-pill__count {
+          background: rgba(255,255,255,0.25);
+        }
+        .rq-pill--cat {
+          font-weight: 600;
         }
         .rq-pill--active-diff {
           font-weight: 600;

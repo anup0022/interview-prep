@@ -2237,187 +2237,121 @@ src/
       id: 'react-q1',
       question: 'What is the Virtual DOM and how does it work?',
       difficulty: 'easy',
-      answer: `The **Virtual DOM** is a lightweight JavaScript representation of the real DOM tree. When state changes:
-
-1. React creates a new Virtual DOM tree reflecting the updated state.
-2. It **diffs** the new tree against the previous one (reconciliation).
-3. It computes the **minimal set of changes** needed.
-4. It **batches** those changes and applies them to the real DOM in one update.
-
-This is faster than manipulating the real DOM directly for most use cases because:
-- DOM operations are expensive (layout, paint, reflow).
-- Batching reduces the number of DOM mutations.
-- The diffing algorithm is O(n) thanks to heuristics (same type = update, different type = replace, keys identify moved elements).
-
-React 18's concurrent rendering can also **interrupt** and **prioritize** updates, keeping the UI responsive during heavy renders.`,
+      answer: `The **Virtual DOM** is a lightweight copy of the real DOM kept in memory. When state changes, React creates a new Virtual DOM, compares it with the old one, and only updates the parts of the real DOM that actually changed. This makes updates faster because React avoids unnecessary DOM manipulations.`,
     },
     {
       id: 'react-q2',
       question: 'useEffect vs useLayoutEffect — when to use which?',
       difficulty: 'medium',
-      answer: `Both run after render, but at different times:
-
-**useEffect** (most common):
-- Runs **asynchronously after the browser paints**.
-- Does not block the visual update.
-- Use for: data fetching, subscriptions, analytics, logging.
-
-**useLayoutEffect**:
-- Runs **synchronously after DOM mutations but before the browser paints**.
-- Blocks painting until complete.
-- Use for: reading/measuring DOM layout (getBoundingClientRect), synchronously adjusting DOM to prevent visual flicker.
-
-\`\`\`tsx
-// Tooltip that must measure an element before painting
-useLayoutEffect(() => {
-  const rect = ref.current!.getBoundingClientRect();
-  setPosition({ top: rect.bottom, left: rect.left });
-}, []);
-\`\`\`
-
-**Rule of thumb:** Start with useEffect. Switch to useLayoutEffect only if you see a visible flicker because the DOM measurement or mutation needs to happen before paint.`,
+      answer: `**useEffect** runs after the browser paints the screen. Use it for data fetching, subscriptions, and most side effects. **useLayoutEffect** runs before the browser paints, so it blocks the visual update. Use it only when you need to measure or change the DOM before the user sees it, like positioning a tooltip. Start with useEffect and only switch to useLayoutEffect if you see a visual flicker.`,
     },
     {
       id: 'react-q3',
       question: 'Controlled vs Uncontrolled components',
       difficulty: 'easy',
-      answer: `**Controlled components** store form values in React state. The component's value is driven by state and updated via onChange:
-\`\`\`tsx
-const [name, setName] = useState('');
-<input value={name} onChange={(e) => setName(e.target.value)} />
-\`\`\`
-Pros: single source of truth, easy validation, can transform input in real time.
-
-**Uncontrolled components** let the DOM manage the value. You read it via a ref when needed:
-\`\`\`tsx
-const nameRef = useRef<HTMLInputElement>(null);
-<input ref={nameRef} defaultValue="" />
-// Later: nameRef.current?.value
-\`\`\`
-Pros: less boilerplate, better performance for large forms (fewer re-renders).
-
-**React Hook Form** uses uncontrolled components internally for performance while giving you a controlled-like API. For most forms, controlled is recommended unless you have performance concerns.`,
+      answer: `**Controlled components** store their form values in React state using useState and update via onChange. React controls the value at all times. **Uncontrolled components** let the browser DOM handle the value, and you read it using a ref when needed. Controlled is recommended for most forms because it gives you a single source of truth.`,
     },
     {
       id: 'react-q4',
       question: 'React.memo vs useMemo vs useCallback',
       difficulty: 'medium',
-      answer: `These three serve different memoization purposes:
-
-**React.memo(Component)**
-- Wraps a **component** to skip re-rendering when its props haven't changed (shallow comparison).
-- Works at the component level.
-\`\`\`tsx
-const MemoList = React.memo(MyList);
-\`\`\`
-
-**useMemo(() => value, [deps])**
-- Caches a **computed value** between renders.
-- Use for expensive calculations or to stabilize object/array references.
-\`\`\`tsx
-const sorted = useMemo(() => items.sort(compare), [items]);
-\`\`\`
-
-**useCallback(fn, [deps])**
-- Caches a **function reference** between renders.
-- Useful when passing callbacks to React.memo children.
-\`\`\`tsx
-const handleClick = useCallback(() => doThing(id), [id]);
-\`\`\`
-
-**When NOT to use them:**
-- Don't memoize cheap calculations or functions that don't cause child re-renders.
-- Memoization itself has a cost (memory, comparison). Profile first.`,
+      answer: `**React.memo** wraps a component so it skips re-rendering if its props haven't changed. **useMemo** caches a computed value so expensive calculations don't re-run every render. **useCallback** caches a function reference so it stays the same between renders. All three are performance optimizations — only use them when you've identified an actual performance issue, since memoization itself has a small cost.`,
     },
     {
       id: 'react-q5',
       question: 'Why are keys important in lists?',
       difficulty: 'easy',
-      answer: `Keys help React's reconciliation algorithm **identify which items changed, were added, or removed** in a list.
-
-**Without stable keys**, React compares elements by index. This causes problems when items are reordered, inserted, or deleted — React may:
-- Destroy and recreate DOM nodes unnecessarily.
-- Mix up component state between items.
-
-**Rules for keys:**
-1. Must be **unique among siblings** (not globally unique).
-2. Must be **stable** — don't use Math.random() or array index on dynamic lists.
-3. Use a **domain ID** (database ID, UUID) when available.
-
-\`\`\`tsx
-// ❌ Index as key — breaks when items reorder
-{items.map((item, i) => <Item key={i} data={item} />)}
-
-// ✅ Stable unique ID
-{items.map((item) => <Item key={item.id} data={item} />)}
-\`\`\`
-
-Using index as key is acceptable only for **static lists** that never reorder, filter, or change.`,
+      answer: `Keys help React identify which list items changed, were added, or were removed. Without stable keys, React may mix up component state or recreate DOM nodes unnecessarily. Always use a unique, stable ID (like a database ID) as the key — avoid using array index for lists that can reorder or change.`,
     },
     {
       id: 'react-q6',
       question: 'Context API vs Redux — when to choose which?',
       difficulty: 'medium',
-      answer: `**Context API:**
-- Built into React, zero extra dependencies.
-- Great for **infrequently updated** global data: theme, locale, auth user.
-- Every consumer re-renders when the context value changes — no built-in selector mechanism.
-- No middleware, devtools, or time-travel debugging out of the box.
-
-**Redux (Toolkit):**
-- Best for **complex, frequently updated** shared state with many consumers.
-- Selectors (useSelector) let components subscribe to specific slices, avoiding unnecessary re-renders.
-- Middleware (thunks, sagas, RTK Query) handles async logic.
-- Excellent DevTools with time-travel, action replay, and state diffing.
-
-**Decision guide:**
-- < 3 pieces of global state that change rarely → Context
-- Complex state with many actions, or need middleware → Redux Toolkit
-- Simple global state, no middleware needed → Zustand (lighter than Redux)
-
-You can also **combine** them: Context for auth/theme, TanStack Query for server state, and Redux or Zustand only for complex client-side state.`,
+      answer: `**Context API** is built into React and works well for simple, infrequently updated global data like themes or auth state. **Redux** is better for complex, frequently updated state with many consumers because it offers selectors, middleware, and devtools. Use Context for simple cases, Redux Toolkit for complex state management, or lighter alternatives like Zustand for something in between.`,
     },
     {
       id: 'react-q7',
       question: 'What are React Server Components?',
       difficulty: 'hard',
-      answer: `**React Server Components (RSC)** are components that execute **only on the server** and send serialized UI (not JavaScript) to the client.
-
-**Key characteristics:**
-- Zero client-side JavaScript — they don't add to the bundle.
-- Can directly access databases, file systems, and server-only APIs.
-- Cannot use hooks (useState, useEffect) or browser APIs.
-- Marked by default in Next.js App Router; add \`'use client'\` to opt into client components.
-
-**How they work:**
-1. Server renders RSCs into a special **RSC payload** (not HTML — a serialized tree).
-2. The client React runtime stitches this into the component tree alongside client components.
-3. Client components hydrate normally with interactivity.
-
-**Benefits:**
-- Smaller bundles — server-only code stays on the server.
-- Faster initial load — heavy data fetching happens server-side.
-- Direct backend access — no need for API endpoints for simple reads.
-
-**Limitations:**
-- No interactivity (no state, effects, event handlers).
-- Require a framework that supports RSC (Next.js 13+, Remix is exploring it).
-- Mental model shift — you must decide which components are server vs client.
-
-\`\`\`tsx
-// Server Component (default in Next.js App Router)
-async function UserProfile({ id }: { id: string }) {
-  const user = await db.user.findUnique({ where: { id } }); // direct DB access
-  return <div>{user.name}</div>;
-}
-
-// Client Component
-'use client';
-function LikeButton() {
-  const [liked, setLiked] = useState(false);
-  return <button onClick={() => setLiked(!liked)}>{liked ? '❤️' : '🤍'}</button>;
-}
-\`\`\``,
+      answer: `**React Server Components (RSC)** run only on the server and send rendered UI to the client without any JavaScript. They can directly access databases and server APIs, but cannot use hooks or handle user interactions. Client components (marked with \`'use client'\`) handle interactivity. RSCs reduce bundle size and speed up initial page loads. They are used by default in Next.js App Router.`,
+    },
+    {
+      id: 'react-q8',
+      question: 'What is JSX?',
+      difficulty: 'easy',
+      answer: `**JSX** stands for JavaScript XML. It lets you write HTML-like syntax inside JavaScript code. JSX is not valid JavaScript — it gets transformed into React.createElement() calls by a build tool like Babel. It makes React components easier to read and write.`,
+    },
+    {
+      id: 'react-q9',
+      question: 'What are props in React?',
+      difficulty: 'easy',
+      answer: `**Props** (short for properties) are how you pass data from a parent component to a child component. They are read-only — a child component cannot modify the props it receives. Props make components reusable by letting you customize their behavior and content.`,
+    },
+    {
+      id: 'react-q10',
+      question: 'What is the useState hook?',
+      difficulty: 'easy',
+      answer: `**useState** is a React hook that lets you add state to functional components. You call it with an initial value and it returns an array with the current state and a function to update it. When you call the updater function, React re-renders the component with the new value.`,
+    },
+    {
+      id: 'react-q11',
+      question: 'What is the useEffect hook?',
+      difficulty: 'easy',
+      answer: `**useEffect** lets you run side effects in functional components, like fetching data, setting up subscriptions, or updating the document title. It runs after every render by default, but you can control when it runs by passing a dependency array. An empty array means it runs only once on mount.`,
+    },
+    {
+      id: 'react-q12',
+      question: 'What is the difference between state and props?',
+      difficulty: 'easy',
+      answer: `**State** is data managed inside a component that can change over time. **Props** are data passed from a parent to a child and are read-only. State is mutable by the component that owns it, while props cannot be changed by the receiving component. When state or props change, the component re-renders.`,
+    },
+    {
+      id: 'react-q13',
+      question: 'What is conditional rendering in React?',
+      difficulty: 'easy',
+      answer: `Conditional rendering means showing different UI based on a condition. You can use JavaScript operators like if/else, the ternary operator (condition ? A : B), or logical AND (condition && element) inside JSX. This lets you show or hide components based on state or props.`,
+    },
+    {
+      id: 'react-q14',
+      question: 'What is React Router?',
+      difficulty: 'easy',
+      answer: `**React Router** is a library for handling navigation in React apps. It lets you define routes that map URLs to components, so users can navigate between pages without a full page reload. It provides components like BrowserRouter, Route, and Link to set up client-side routing.`,
+    },
+    {
+      id: 'react-q15',
+      question: 'What are custom hooks?',
+      difficulty: 'medium',
+      answer: `Custom hooks are JavaScript functions whose names start with "use" that let you extract and reuse stateful logic across components. They can call other hooks like useState and useEffect inside them. For example, you could create a useWindowSize hook that tracks the browser window dimensions and reuse it in any component that needs that information.`,
+    },
+    {
+      id: 'react-q16',
+      question: 'What is the useRef hook?',
+      difficulty: 'easy',
+      answer: `**useRef** creates a mutable reference that persists across renders without causing re-renders when it changes. It is commonly used to access DOM elements directly (like focusing an input) or to store a value that you want to keep between renders without triggering an update.`,
+    },
+    {
+      id: 'react-q17',
+      question: 'What is prop drilling and how to avoid it?',
+      difficulty: 'medium',
+      answer: `**Prop drilling** is when you pass props through multiple levels of components just to get data to a deeply nested child. It makes code harder to maintain. You can avoid it by using React Context API to share data without passing props at every level, or by using state management libraries like Redux or Zustand. Component composition (passing children as props) can also help.`,
+    },
+    {
+      id: 'react-q18',
+      question: 'What is lazy loading in React?',
+      difficulty: 'medium',
+      answer: `Lazy loading means loading components only when they are needed, instead of loading everything upfront. React provides **React.lazy()** to dynamically import components and **Suspense** to show a fallback (like a spinner) while the component loads. This reduces the initial bundle size and improves page load performance.`,
+    },
+    {
+      id: 'react-q19',
+      question: 'What is the useReducer hook?',
+      difficulty: 'medium',
+      answer: `**useReducer** is a React hook for managing complex state logic. It works like useState but uses a reducer function that takes the current state and an action, then returns the new state. It is useful when state updates depend on previous state or when you have multiple related state values. It follows the same pattern as Redux reducers.`,
+    },
+    {
+      id: 'react-q20',
+      question: 'What is the React Context API?',
+      difficulty: 'medium',
+      answer: `The **Context API** lets you share data across the component tree without passing props through every level. You create a context with createContext, provide a value using a Provider component at a higher level, and consume it in any child using the useContext hook. It is great for global data like themes, authentication, and language settings.`,
     },
   ],
 };

@@ -1,6 +1,7 @@
 import { RecentInterviewQuestion } from '../types';
+import { allCompanyQuestions } from './companyQuestions';
 
-export const recentQuestions: RecentInterviewQuestion[] = [
+const baseQuestions: RecentInterviewQuestion[] = [
   {
     id: 'rq-1',
     company: 'Google',
@@ -602,4 +603,9 @@ export const recentQuestions: RecentInterviewQuestion[] = [
     verified: true,
     tags: ['react', 'performance', 'optimization', 'memoization'],
   },
+];
+
+export const recentQuestions: RecentInterviewQuestion[] = [
+  ...baseQuestions,
+  ...allCompanyQuestions,
 ];

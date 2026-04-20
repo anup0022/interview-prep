@@ -1131,220 +1131,121 @@ Remember: A test suite with 60% meaningful coverage is better than 95% coverage 
     {
       id: 'test-q1',
       question: 'What is the difference between mocks, stubs, and spies in testing?',
-      answer: `These are all "test doubles" - stand-ins for real dependencies:
-
-**Spy**: Wraps a real function and records how it was called (arguments, call count, return values) WITHOUT changing its behavior. You use spies when you want the real code to run but need to verify it was called correctly. Example: jest.spyOn(console, 'log') - console.log still works, but you can check it was called.
-
-**Stub**: Replaces a function with a predetermined return value. The real code never runs. You use stubs when you want to control what a dependency returns. Example: jest.fn().mockReturnValue(42) - always returns 42 regardless of input.
-
-**Mock**: A stub that also includes built-in assertions about how it should be called. In practice with Jest, jest.fn() acts as both a stub and mock since you can set return values AND assert on calls. The term "mock" is often used loosely to mean any test double.
-
-**Fake**: A lightweight working implementation. Example: an in-memory database instead of a real one. Fakes have real logic but are simpler than the production version.
-
-Rule of thumb: Use spies to observe, stubs to control, mocks to verify, and fakes when you need working behavior without the real thing.`,
+      answer: 'A spy watches a real function and records how it was called without changing its behavior. A stub replaces a function with a fake that returns a value you choose. A mock is like a stub but also lets you verify it was called correctly. Think of it as: spies observe, stubs control, mocks verify.',
       difficulty: 'medium'
     },
     {
       id: 'test-q2',
       question: 'How do you properly test asynchronous code in JavaScript tests?',
-      answer: `There are several patterns for testing async code:
-
-**1. Return the promise**: The test runner waits for the returned promise to resolve.
-test('fetches data', () => {
-  return fetchData().then(data => expect(data).toBe('value'));
-});
-
-**2. async/await (preferred)**: Cleaner and more readable.
-test('fetches data', async () => {
-  const data = await fetchData();
-  expect(data).toBe('value');
-});
-
-**3. resolves/rejects matchers**:
-await expect(fetchData()).resolves.toBe('value');
-await expect(badFetch()).rejects.toThrow('error');
-
-**4. Fake timers for setTimeout/setInterval**:
-jest.useFakeTimers();
-const promise = delayedAction();
-jest.advanceTimersByTime(1000);
-await promise;
-jest.useRealTimers();
-
-**5. Callback-based (legacy)**: Use the done callback:
-test('callback test', (done) => {
-  fetchData((data) => {
-    expect(data).toBe('value');
-    done();
-  });
-});
-
-Common mistakes: Forgetting to await/return a promise (test passes even if assertion fails), not cleaning up fake timers, and not handling rejected promises properly.`,
+      answer: 'Use async/await in your test function — this is the cleanest approach. Mark the test callback as `async` and `await` any promises. You can also use `.resolves` and `.rejects` matchers for cleaner assertions. The key rule is: always await or return promises, otherwise the test can pass even when assertions fail.',
       difficulty: 'medium'
     },
     {
       id: 'test-q3',
       question: 'What is snapshot testing, and when should (or shouldn\'t) you use it?',
-      answer: `Snapshot testing serializes the output of a piece of code (like a React component's rendered HTML) and saves it to a .snap file. On subsequent runs, it compares the current output to the saved snapshot and fails if they differ.
-
-**How it works**:
-expect(renderer.create(<Button label="Click" />).toJSON()).toMatchSnapshot();
-First run creates the snapshot file. Future runs compare against it.
-
-**When to use snapshots**:
-- Catching unintended UI changes in stable components
-- Verifying serializable data structures (API responses, config objects)
-- Quick regression tests for components that rarely change
-
-**When NOT to use snapshots**:
-- Large snapshots (entire pages) - nobody reviews 500-line diffs meaningfully
-- Rapidly changing components - you end up blindly updating snapshots with "u"
-- As a replacement for behavioral tests - snapshots verify structure, not behavior
-- When the snapshot is so complex that failures are hard to understand
-
-**Best practices**:
-- Keep snapshots small and focused (single component, not entire trees)
-- Use inline snapshots (toMatchInlineSnapshot) for small outputs
-- Always review snapshot changes in code review
-- If you find yourself constantly updating snapshots without reading them, they are not adding value
-
-Snapshots are a complement to behavioral tests, not a replacement. They work best as a "did something change unexpectedly?" safety net.`,
+      answer: 'Snapshot testing saves the output of your code (like rendered HTML) to a file and compares it on future test runs. It is good for catching unexpected changes in stable components. Avoid it for large or frequently changing components, because you will end up blindly updating snapshots without reviewing them.',
       difficulty: 'easy'
     },
     {
       id: 'test-q4',
       question: 'What is the "Testing Trophy" and how does it differ from the Testing Pyramid?',
-      answer: `The Testing Trophy is a testing strategy proposed by Kent C. Dodds as an alternative to the traditional Testing Pyramid.
-
-**Testing Pyramid** (traditional):
-- Bottom (most): Unit tests
-- Middle: Integration tests
-- Top (fewest): E2E tests
-- Emphasizes lots of small, fast, isolated unit tests as the foundation
-
-**Testing Trophy** (modern):
-- Bottom: Static analysis (TypeScript, ESLint) - catches typos and type errors
-- Lower-middle: Unit tests (some)
-- Upper-middle (MOST): Integration tests
-- Top (few): E2E tests
-- Emphasizes integration tests as the "sweet spot"
-
-**Why the shift**: The argument is that unit tests can all pass while the app is broken because units were tested in isolation but fail when connected. Integration tests (e.g., rendering a full component with its child components and mocked API) give the highest confidence-to-cost ratio. They test realistic scenarios without the speed and flakiness penalty of E2E tests.
-
-**Key philosophy**: "Write tests. Not too many. Mostly integration." Tests should resemble the way your software is used. Testing implementation details (internal state, method calls) makes tests fragile.
-
-**In practice**: Use TypeScript for static checks, write integration tests for most features (React Testing Library renders real components), add unit tests for complex pure logic, and use E2E only for critical user flows.
-
-Neither approach is universally correct - the right balance depends on your application type, team size, and risk tolerance.`,
+      answer: 'The Testing Pyramid says write mostly unit tests, some integration tests, and few E2E tests. The Testing Trophy (by Kent C. Dodds) says integration tests give the most confidence for the cost, so write mostly those. The idea is: unit tests can all pass while the app is still broken, because they test pieces in isolation.',
       difficulty: 'medium'
     },
     {
       id: 'test-q5',
       question: 'Explain the difference between getBy, queryBy, and findBy in React Testing Library.',
-      answer: `These are the three query variants in React Testing Library, each with a distinct use case:
-
-**getBy...** (synchronous, throws on miss):
-- Returns the element if found, THROWS an error if not found or if multiple found
-- Use when you EXPECT the element to be in the DOM right now
-- Example: screen.getByRole('button', { name: /submit/i })
-- If it throws, the test fails with a helpful error message showing the DOM
-
-**queryBy...** (synchronous, returns null on miss):
-- Returns the element if found, returns NULL if not found
-- Use when you want to ASSERT an element is NOT present
-- Example: expect(screen.queryByText('Error message')).not.toBeInTheDocument()
-- This is the ONLY way to test for absence - getBy would throw before the assertion runs
-
-**findBy...** (asynchronous, returns promise):
-- Returns a promise that resolves when the element appears in the DOM
-- Internally uses waitFor + getBy with polling
-- Use for elements that appear AFTER an async operation (API call, state update, animation)
-- Example: const item = await screen.findByText('Data loaded')
-- Default timeout is 1000ms, rejects if element never appears
-
-**Choosing the right query**:
-- Element should be there now -> getBy
-- Element should NOT be there -> queryBy
-- Element will appear after async work -> findBy
-
-All three have "All" variants (getAllBy, queryAllBy, findAllBy) for when multiple matching elements are expected.`,
+      answer: 'getBy returns an element or throws if not found — use when the element should be there. queryBy returns null instead of throwing — use to check an element is NOT present. findBy is async and waits for the element to appear — use for elements that show up after loading or async work.',
       difficulty: 'easy'
     },
     {
       id: 'test-q6',
       question: 'How do you test custom React hooks?',
-      answer: `Custom hooks cannot be called outside of a React component, so you need special utilities to test them:
-
-**Method 1: renderHook (preferred)**
-The @testing-library/react package provides renderHook:
-
-import { renderHook, act } from '@testing-library/react';
-import { useCounter } from './useCounter';
-
-test('should increment counter', () => {
-  const { result } = renderHook(() => useCounter(0));
-  expect(result.current.count).toBe(0);
-  act(() => { result.current.increment(); });
-  expect(result.current.count).toBe(1);
-});
-
-- result.current always has the latest return value
-- Wrap state updates in act() to flush React updates
-- Pass a wrapper option for context providers:
-  renderHook(() => useAuth(), { wrapper: AuthProvider })
-
-**Method 2: Test through a component**
-Instead of testing the hook directly, render a component that uses it and test the resulting UI. This is often better because it tests the hook in a realistic context.
-
-**When to use which**:
-- renderHook: For reusable hooks with complex logic (state machines, data fetching, form handling)
-- Component test: For hooks tightly coupled to specific UI behavior
-
-**Testing hooks with dependencies**:
-- Hooks that call APIs: mock the API with MSW or jest.mock
-- Hooks that use context: wrap with the provider in renderHook's wrapper option
-- Hooks with timers: use fake timers and advance them
-
-**Common pitfalls**:
-- Forgetting act() around state updates causes warnings and stale values
-- Testing implementation details instead of the hook's public API
-- Not cleaning up effects (renderHook handles this via unmount())`,
+      answer: 'Use the `renderHook` function from React Testing Library. It runs your hook in a test component so you can inspect its return value. Wrap state updates in `act()` to flush React updates. Alternatively, test the hook indirectly by rendering a component that uses it and testing the resulting UI.',
       difficulty: 'hard'
     },
     {
       id: 'test-q7',
       question: 'What causes flaky tests and how do you fix them?',
-      answer: `Flaky tests pass and fail intermittently without code changes. They destroy team confidence in the test suite. Here are the main causes and fixes:
-
-**1. Timing and race conditions**:
-- Cause: Test assumes async work completes within a fixed time, or depends on execution order
-- Fix: Use proper async utilities (findBy, waitFor) instead of fixed delays. Never use setTimeout in tests. Use fake timers for time-dependent code.
-
-**2. Shared mutable state**:
-- Cause: Tests modify global state, module-level variables, or shared database records
-- Fix: Reset state in beforeEach/afterEach. Use test isolation - each test should set up its own data. Use unique identifiers per test.
-
-**3. Test order dependency**:
-- Cause: Test B relies on state created by Test A
-- Fix: Each test must be independently runnable. Run tests in random order to detect this (jest --randomize).
-
-**4. Network dependencies**:
-- Cause: Tests hit real APIs that are slow, rate-limited, or occasionally down
-- Fix: Mock external services with MSW or similar. For integration tests, use local containers (testcontainers).
-
-**5. Non-deterministic data**:
-- Cause: Tests use Date.now(), Math.random(), or auto-generated IDs that change between runs
-- Fix: Mock Date and Math.random. Use deterministic seeds. Use toMatchObject for partial matching instead of exact equality.
-
-**6. Resource leaks**:
-- Cause: Open handles (DB connections, timers, subscriptions) leak between tests
-- Fix: Proper cleanup in afterEach. Jest's --detectOpenHandles flag helps find leaks.
-
-**7. Environment differences**:
-- Cause: Test passes locally but fails in CI due to timezone, locale, OS, or resource limits
-- Fix: Use UTC for dates, normalize paths, set explicit locales, increase CI timeouts.
-
-**Strategy**: Quarantine flaky tests (skip and create a ticket), fix them promptly, and never let flaky tests stay in the suite long enough to become "normal."`,
+      answer: 'Flaky tests pass and fail randomly without code changes. Common causes are timing issues (use waitFor instead of fixed delays), shared state between tests (reset in beforeEach), network calls (mock them), and non-deterministic data like dates or random numbers (mock those too). Each test should be independent and not rely on other tests running first.',
+      difficulty: 'hard'
+    },
+    {
+      id: 'test-q8',
+      question: 'What is unit testing?',
+      answer: 'Unit testing means testing a single small piece of code (like a function or component) in isolation. You check that given certain inputs, you get the expected output. Unit tests are fast, easy to write, and help you catch bugs early.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'test-q9',
+      question: 'What is integration testing?',
+      answer: 'Integration testing checks that multiple pieces of your code work correctly together. For example, testing a component that fetches data and renders it, including the API call logic. It gives more confidence than unit tests because it tests real interactions between parts.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'test-q10',
+      question: 'What is E2E testing?',
+      answer: 'E2E (end-to-end) testing simulates a real user interacting with your entire application in a browser. Tools like Cypress or Playwright click buttons, fill forms, and navigate pages. These tests are slow but give the highest confidence that everything works together.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'test-q11',
+      question: 'What is test coverage and how much is enough?',
+      answer: 'Test coverage measures what percentage of your code is executed by tests. Tools like Jest show line, branch, and function coverage. 100% coverage does not mean no bugs — it just means every line ran. Aim for 70-80% of meaningful coverage rather than chasing 100% with shallow tests.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'test-q12',
+      question: 'What is TDD (Test Driven Development)?',
+      answer: 'TDD means you write the test first, watch it fail, then write just enough code to make it pass, and finally refactor. This cycle is called Red-Green-Refactor. It forces you to think about the desired behavior before writing implementation, which often leads to cleaner, more focused code.',
+      difficulty: 'medium'
+    },
+    {
+      id: 'test-q13',
+      question: 'What is BDD (Behavior Driven Development)?',
+      answer: 'BDD extends TDD by writing tests in plain language that describes behavior from the user\'s perspective. Tests follow a Given-When-Then format: given some setup, when an action happens, then expect a result. Tools like Cucumber let you write these as readable specs that even non-developers can understand.',
+      difficulty: 'medium'
+    },
+    {
+      id: 'test-q14',
+      question: 'How do you mock API calls in tests?',
+      answer: 'You can use `jest.mock()` to replace a module\'s fetch function with a fake that returns test data. Another approach is to use `jest.spyOn(global, "fetch")` and mock its return value. The goal is to avoid hitting real servers so tests are fast, reliable, and don\'t depend on network availability.',
+      difficulty: 'medium'
+    },
+    {
+      id: 'test-q15',
+      question: 'What is MSW (Mock Service Worker)?',
+      answer: 'MSW intercepts network requests at the service worker level and returns fake responses. Unlike mocking fetch directly, MSW works with any HTTP library and your code runs exactly as it would in production. You define request handlers like `rest.get("/api/user", ...)` and MSW handles the rest. It works in both browser and Node environments.',
+      difficulty: 'medium'
+    },
+    {
+      id: 'test-q16',
+      question: 'What is a test fixture?',
+      answer: 'A test fixture is the setup needed before a test runs — things like sample data, mock objects, or a rendered component. Fixtures ensure each test starts from a known state. You typically set them up in `beforeEach` blocks or in helper functions.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'test-q17',
+      question: 'How do you test error handling?',
+      answer: 'To test that code throws an error, wrap the call in `expect(() => myFunction()).toThrow("message")`. For async errors, use `await expect(asyncFn()).rejects.toThrow()`. For UI error states, mock an API to return an error and verify the error message renders. Always test both the happy path and the error path.',
+      difficulty: 'medium'
+    },
+    {
+      id: 'test-q18',
+      question: 'What is regression testing?',
+      answer: 'Regression testing means re-running existing tests after making changes to make sure nothing that worked before is now broken. Every time you fix a bug, you should add a test for it so the same bug never comes back. Your entire test suite acts as a regression safety net.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'test-q19',
+      question: 'What are testing best practices?',
+      answer: 'Test behavior, not implementation details. Each test should be independent and not rely on other tests. Use descriptive test names that explain what is being tested. Keep tests simple and focused on one thing. Avoid testing third-party code. Clean up after each test. Follow the Arrange-Act-Assert pattern.',
+      difficulty: 'medium'
+    },
+    {
+      id: 'test-q20',
+      question: 'How do you test performance?',
+      answer: 'Use tools like Lighthouse or Web Vitals to measure metrics such as load time and responsiveness. For code-level performance, use `performance.now()` in benchmarks or tools like `benchmark.js`. React provides a Profiler API to measure render times. In CI, you can set performance budgets that fail the build if metrics regress beyond a threshold.',
       difficulty: 'hard'
     }
   ]

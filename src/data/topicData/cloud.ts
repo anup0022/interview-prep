@@ -1299,44 +1299,122 @@ jobs:
     {
       id: 'cl-q1',
       question: 'What is the difference between a Docker image and a Docker container?',
-      answer: 'A Docker **image** is a read-only template containing the application code, runtime, libraries, and dependencies. It is built from a Dockerfile and stored in a registry. A **container** is a running instance of an image — it is the image brought to life as an isolated process with its own filesystem, networking, and process space. You can create many containers from the same image. Think of the image as a class and the container as an instance of that class.',
+      answer: 'A Docker image is a read-only template with your app code and dependencies. A container is a running instance of that image. Think of the image as a blueprint and the container as the actual running application. You can create many containers from the same image.',
       difficulty: 'easy'
     },
     {
       id: 'cl-q2',
       question: 'What is Infrastructure as Code (IaC) and why is it important?',
-      answer: 'Infrastructure as Code is the practice of defining and managing cloud infrastructure through machine-readable configuration files rather than manual processes. Tools like Terraform, CloudFormation, and Pulumi let you version-control your infrastructure, review changes in pull requests, reproduce environments exactly, and automate provisioning. Key benefits: (1) **Reproducibility** — spin up identical environments for dev/staging/prod; (2) **Auditability** — git history shows who changed what and when; (3) **Automation** — CI/CD can apply infrastructure changes automatically; (4) **Drift detection** — compare actual state to desired state and correct discrepancies.',
+      answer: 'Infrastructure as Code means defining your cloud infrastructure in config files (like Terraform or CloudFormation) instead of clicking through a console manually. This lets you version-control your infrastructure, reproduce environments exactly, and automate provisioning. If something breaks, you can see exactly what changed in git history.',
       difficulty: 'medium'
     },
     {
       id: 'cl-q3',
       question: 'Compare blue/green, canary, and rolling deployment strategies.',
-      answer: '**Blue/Green**: Two identical production environments. "Blue" runs the current version, "green" runs the new one. After testing green, traffic is switched instantly. Rollback is immediate (switch back to blue). Downside: requires double the infrastructure. **Canary**: Route a small percentage of traffic (e.g., 5%) to the new version. Monitor for errors/latency. Gradually increase to 100% if healthy. Lowest risk but more complex routing. **Rolling**: Gradually replace old instances with new ones (e.g., 2 at a time out of 10). No extra infrastructure needed, but during the rollout both versions coexist, which can cause compatibility issues. Rollback is slower since you must reverse the process.',
+      answer: 'Blue/Green runs two identical environments and switches traffic instantly to the new version — easy rollback but needs double the infrastructure. Canary sends a small percentage of traffic to the new version first, then gradually increases if everything looks good. Rolling gradually replaces old instances with new ones a few at a time. Each trades off between speed, cost, and risk.',
       difficulty: 'hard'
     },
     {
       id: 'cl-q4',
       question: 'What is the difference between a Docker volume and a bind mount?',
-      answer: 'A **volume** is managed by Docker and stored in Docker\'s storage area (typically /var/lib/docker/volumes/). Volumes are the preferred mechanism for persisting data — they are portable, can be named, and work on all platforms. A **bind mount** maps a specific host directory or file into the container (e.g., -v ./src:/app/src). Bind mounts depend on the host filesystem structure and are primarily useful during development for hot-reloading source code. Key differences: volumes are managed by Docker and can be backed up/migrated easily; bind mounts give direct access to host files but are less portable.',
+      answer: 'A volume is managed by Docker and stored in Docker\'s own storage area. A bind mount maps a specific folder from your host machine into the container. Volumes are better for production (portable, easy to back up). Bind mounts are handy during development for hot-reloading code changes.',
       difficulty: 'easy'
     },
     {
       id: 'cl-q5',
       question: 'Explain the relationship between Kubernetes Pods, Services, and Deployments.',
-      answer: 'These three objects work together: **Pods** are the smallest deployable unit — one or more containers that share networking and storage. Pods are ephemeral and can be killed/recreated at any time. **Deployments** manage Pods declaratively — you specify the desired state (image, replica count, update strategy) and the Deployment controller ensures reality matches. It handles rolling updates, rollbacks, and scaling through ReplicaSets. **Services** provide stable networking for Pods. Since Pods have dynamic IPs that change on restart, a Service gives them a permanent DNS name and IP address, plus load balancing across all matching Pods. For example: a Deployment creates 3 Pods running your API, and a Service of type LoadBalancer exposes them to the internet on a single endpoint.',
+      answer: 'Pods are the smallest unit — one or more containers running together. Deployments manage Pods by ensuring the right number of replicas are running and handling updates/rollbacks. Services give Pods a stable network address and load balance traffic across them, since individual Pods can be created and destroyed at any time.',
       difficulty: 'medium'
     },
     {
       id: 'cl-q6',
       question: 'How does a container differ from a virtual machine?',
-      answer: 'A **virtual machine** runs a complete operating system with its own kernel on a hypervisor (VMware, KVM). Each VM includes the full OS, drivers, and libraries — typically gigabytes in size and minutes to boot. A **container** shares the host OS kernel and isolates processes using Linux namespaces and cgroups. Containers package only the application and its dependencies — typically megabytes in size and start in seconds. Key trade-offs: VMs provide stronger isolation (separate kernels) and can run different OSes; containers are lighter, faster, and more efficient but share the host kernel. In practice, containers are preferred for microservices and CI/CD, while VMs are used when you need full OS isolation or run non-Linux workloads.',
+      answer: 'A virtual machine runs a full operating system with its own kernel, taking gigabytes of space and minutes to boot. A container shares the host OS kernel and only packages the app and its dependencies, so it\'s megabytes in size and starts in seconds. Containers are lighter and faster; VMs provide stronger isolation.',
       difficulty: 'easy'
     },
     {
       id: 'cl-q7',
       question: 'What are multi-stage Docker builds and why should you use them?',
-      answer: 'Multi-stage builds use multiple FROM statements in a single Dockerfile. Each FROM starts a new "stage" with its own base image. You can selectively copy artifacts from one stage to the next using COPY --from=<stage>. The primary benefit is **dramatically smaller production images**. For example, a Node.js build stage includes npm, TypeScript compiler, dev dependencies (~1GB+). The production stage only copies the compiled JavaScript output and production node_modules (~100-200MB). Other benefits: (1) Single Dockerfile for build and runtime — no separate build scripts; (2) Build tools and source code never appear in the final image — better security; (3) Docker layer caching still applies — fast rebuilds when only source code changes.',
+      answer: 'Multi-stage builds use multiple FROM statements in one Dockerfile. You build your app in one stage (with all build tools), then copy only the final output to a clean, small production image. This keeps your production image small and secure by excluding build tools, source code, and dev dependencies.',
       difficulty: 'medium'
+    },
+    {
+      id: 'cl-q8',
+      question: 'What is cloud computing?',
+      answer: 'Cloud computing means renting servers, storage, and other resources from a provider (like AWS, Azure, or GCP) over the internet instead of buying and maintaining your own hardware. You pay for what you use, can scale up or down on demand, and the provider handles the physical infrastructure.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'cl-q9',
+      question: 'What is the difference between IaaS, PaaS, and SaaS?',
+      answer: 'IaaS (Infrastructure as a Service) gives you raw servers and networking — you manage everything above the hardware (e.g., AWS EC2). PaaS (Platform as a Service) handles the server and runtime — you just deploy code (e.g., Heroku, Vercel). SaaS (Software as a Service) is a fully built application you just use (e.g., Gmail, Slack).',
+      difficulty: 'easy'
+    },
+    {
+      id: 'cl-q10',
+      question: 'What is AWS S3?',
+      answer: 'AWS S3 (Simple Storage Service) is cloud-based object storage. You can store any type of file (images, videos, backups, logs) in "buckets." It\'s highly durable, scalable, and cheap. Common uses include hosting static websites, storing user uploads, and keeping application backups.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'cl-q11',
+      question: 'What is a VPC (Virtual Private Cloud)?',
+      answer: 'A VPC is your own private network inside a cloud provider. It isolates your resources (servers, databases) from other customers. You control the IP ranges, subnets, route tables, and security rules. Think of it like having your own private section of the cloud.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'cl-q12',
+      question: 'What is serverless computing?',
+      answer: 'Serverless means you write functions and the cloud provider runs them for you without you managing any servers. Examples include AWS Lambda and Cloudflare Workers. You only pay when your code actually runs, and it scales automatically. You don\'t worry about servers, OS updates, or capacity planning.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'cl-q13',
+      question: 'What is CI/CD?',
+      answer: 'CI (Continuous Integration) automatically builds and tests your code every time you push changes. CD (Continuous Deployment/Delivery) automatically deploys tested code to production. Together, CI/CD pipelines (using tools like GitHub Actions or Jenkins) catch bugs early and ship updates faster.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'cl-q14',
+      question: 'What is Docker Compose?',
+      answer: 'Docker Compose is a tool for defining and running multi-container applications using a single YAML file (docker-compose.yml). Instead of starting each container manually, you define all your services (app, database, cache) in one file and run docker compose up to start everything together.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'cl-q15',
+      question: 'What are Kubernetes namespaces?',
+      answer: 'Namespaces are a way to divide a single Kubernetes cluster into separate virtual clusters. They let different teams or environments (dev, staging, prod) share the same cluster while keeping their resources isolated. You can set resource limits and access controls per namespace to prevent one team from affecting another.',
+      difficulty: 'medium'
+    },
+    {
+      id: 'cl-q16',
+      question: 'What is a load balancer in cloud?',
+      answer: 'A load balancer distributes incoming network traffic across multiple servers so no single server gets overwhelmed. It improves availability (if one server goes down, traffic goes to others) and performance (requests are spread evenly). Cloud providers offer managed load balancers like AWS ALB and GCP Load Balancer.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'cl-q17',
+      question: 'What is auto-scaling?',
+      answer: 'Auto-scaling automatically adds or removes server instances based on demand. When traffic spikes, it spins up more servers; when traffic drops, it scales down to save costs. You define rules like "add a server when CPU usage exceeds 70%." This ensures your app handles traffic spikes without you manually provisioning servers.',
+      difficulty: 'medium'
+    },
+    {
+      id: 'cl-q18',
+      question: 'What is Terraform?',
+      answer: 'Terraform is an open-source Infrastructure as Code tool by HashiCorp. You write .tf files to define cloud resources (servers, databases, DNS) and Terraform creates, updates, or deletes them to match your configuration. It works across multiple cloud providers (AWS, Azure, GCP) and tracks the current state of your infrastructure so it knows what needs to change.',
+      difficulty: 'medium'
+    },
+    {
+      id: 'cl-q19',
+      question: 'What is a CDN?',
+      answer: 'A CDN (Content Delivery Network) is a network of servers spread across the world that caches your content closer to users. When someone in Tokyo requests your website hosted in the US, the CDN serves it from a nearby server in Asia instead. This makes websites load much faster. Examples include Cloudflare and AWS CloudFront.',
+      difficulty: 'easy'
+    },
+    {
+      id: 'cl-q20',
+      question: 'What are environment variables in Docker?',
+      answer: 'Environment variables in Docker let you pass configuration values into containers at runtime without hardcoding them in your image. You set them using the -e flag, in docker-compose.yml, or in a .env file. Common uses include database URLs, API keys, and feature flags.',
+      difficulty: 'easy'
     }
   ]
 };
